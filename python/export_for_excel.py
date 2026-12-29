@@ -291,7 +291,7 @@ QUERIES = {
                              AND e.occurred_at <  u.activated_at + INTERVAL '35 days' THEN 1 ELSE 0 END) AS ret_w4
             FROM users u
             JOIN events e ON u.user_id = e.user_id AND e.event_type = 'engagement'
-            JOIN pd USING (user_id)
+            JOIN pd ON u.user_id = pd.user_id
             GROUP BY u.user_id, u.activated_at, pd.device_category
         )
         SELECT device_category AS segment_value,
@@ -366,7 +366,7 @@ QUERIES = {
                    MAX(CASE WHEN e.occurred_at >= u.activated_at + INTERVAL '28 days'
                              AND e.occurred_at <  u.activated_at + INTERVAL '35 days' THEN 1 ELSE 0 END) AS ret_w4
             FROM users u JOIN events e ON u.user_id = e.user_id AND e.event_type = 'engagement'
-            JOIN pl USING (user_id)
+            JOIN pl ON u.user_id = pl.user_id
             GROUP BY u.user_id, u.activated_at, pl.location
         )
         SELECT location AS segment_value,
@@ -386,6 +386,56 @@ QUERIES = {
             SUM(CASE WHEN action = 'email_clickthrough' THEN 1 ELSE 0 END) AS email_clicks
         FROM emails
         GROUP BY 1 ORDER BY 1;
+    """,
+    "user_level_pivot": """
+        WITH cs AS (SELECT company_id, COUNT(*) AS sz FROM users GROUP BY 1),
+        pd AS (
+            SELECT DISTINCT ON (user_id) user_id, device_category
+            FROM (
+                SELECT user_id, device_category, COUNT(*) AS cnt
+                FROM events WHERE event_type = 'engagement' GROUP BY 1, 2
+            ) d
+            ORDER BY user_id, cnt DESC, device_category
+        ),
+        pl AS (
+            SELECT DISTINCT ON (user_id) user_id, location
+            FROM (
+                SELECT user_id, location, COUNT(*) AS cnt
+                FROM events WHERE event_type = 'engagement' GROUP BY 1, 2
+            ) l
+            ORDER BY user_id, cnt DESC, location
+        )
+        SELECT
+            u.user_id,
+            DATE_TRUNC('month', u.activated_at)::DATE AS activation_month,
+            CASE WHEN u.activated_at < '2014-05-01' THEN 'Pre-May Legacy' ELSE 'May-Aug 2014' END AS cohort_group,
+            u.language,
+            pl.location AS primary_location,
+            pd.device_category AS primary_device,
+            'Type ' || MIN(e.user_type) AS user_type_label,
+            CASE WHEN cs.sz = 1 THEN '1 user (solo)'
+                 WHEN cs.sz BETWEEN 2 AND 4 THEN '2-4 users'
+                 WHEN cs.sz BETWEEN 5 AND 9 THEN '5-9 users'
+                 ELSE '10+ users' END AS company_size,
+            COUNT(*) AS engagement_events,
+            COUNT(DISTINCT e.feature_group) AS distinct_features,
+            (DATE '2014-08-31' - MAX(e.occurred_at)::DATE) AS days_since_last_active,
+            CASE
+                WHEN (DATE '2014-08-31' - MAX(e.occurred_at)::DATE) <= 7  THEN 'Active (0-7d)'
+                WHEN (DATE '2014-08-31' - MAX(e.occurred_at)::DATE) <= 14 THEN 'Cooling (8-14d)'
+                WHEN (DATE '2014-08-31' - MAX(e.occurred_at)::DATE) <= 30 THEN 'At Risk (15-30d)'
+                ELSE 'Inactive (31+d)'
+            END AS activity_status,
+            CASE WHEN u.activated_at >= '2014-05-01' AND u.activated_at < '2014-08-01' THEN 1 ELSE 0 END AS in_may_jul_cohort,
+            MAX(CASE WHEN e.occurred_at >= u.activated_at + INTERVAL '28 days'
+                      AND e.occurred_at <  u.activated_at + INTERVAL '35 days' THEN 1 ELSE 0 END) AS retained_w4
+        FROM users u
+        JOIN cs ON u.company_id = cs.company_id
+        JOIN events e ON u.user_id = e.user_id AND e.event_type = 'engagement'
+        JOIN pd ON u.user_id = pd.user_id
+        JOIN pl ON u.user_id = pl.user_id
+        GROUP BY u.user_id, u.activated_at, u.language, pl.location, pd.device_category, cs.sz
+        ORDER BY u.user_id;
     """,
 }
 

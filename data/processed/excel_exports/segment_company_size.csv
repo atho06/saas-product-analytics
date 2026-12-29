@@ -1,0 +1,5 @@
+segment_value,engaged_users,total_events,avg_features_used,may_jul_cohort_users,w4_retained_users,inactive_31d_users
+1 user (solo),3967,201977,5.77,1716,310,1234
+2-4 users,416,22395,5.78,176,37,118
+5-9 users,215,9836,5.70,81,13,59
+10+ users,1544,87360,5.81,676,126,484
