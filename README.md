@@ -53,22 +53,43 @@ saas-product-analytics/
 │   ├── load_to_postgres.py        # Bulk COPY loader into PostgreSQL 17
 │   ├── run_sql_file.py            # Multi-statement SQL runner
 │   ├── export_for_excel.py        # Exports verified SQL KPI tables (20 CSVs)
-│   ├── build_excel_dashboard.py   # Builds 7-tab formula-driven workbook
-│   └── finalize_excel_dashboard.ps1 # Adds PivotTables/Slicers, audits formulas, exports PNG
+│   ├── build_excel_dashboard.py   # Builds 7-sheet formula-driven base workbook
+│   ├── finalize_excel_dashboard.ps1 # Adds 8th sheet (Interactive_Pivot), audits formulas, exports PNG
+│   └── audit_excel_formulas.py    # Audits all 264 formulas, errors, hardcoded literals & KPI parity
 ├── excel/
-│   └── saas_product_dashboard.xlsx  # 8 sheets, live formulas, PivotTables, slicers & heatmap
+│   └── saas_product_dashboard.xlsx  # Final 8-sheet workbook (PivotTables, slicers, live formulas)
 ├── reports/
 │   ├── dashboard.png
-│   └── business_insights.md
+│   ├── business_insights.md
+│   └── verification/              # Committed PostgreSQL 17 & Excel execution/audit logs
+│       ├── 01_postgres_status.log
+│       ├── 02_data_quality_check.log
+│       ├── 03_excel_validation.log
+│       └── 04_formula_audit.log
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
+## Verification Evidence (Included in Repository)
+To let reviewers independently verify every PostgreSQL 17 and Excel claim without needing a local database connection, raw execution logs are committed under `reports/verification/`:
+- [01_postgres_status.log](reports/verification/01_postgres_status.log) — Live `PostgreSQL 17.12` connection, `saas_analytics` database, and loaded row counts (`users`: `19,066`, `events`: `340,825`, `emails`: `90,389`).
+- [02_data_quality_check.log](reports/verification/02_data_quality_check.log) — Live execution of `sql/03_data_quality.sql` (**11 / 11 `PASS`**).
+- [03_excel_validation.log](reports/verification/03_excel_validation.log) — Base build, Excel COM PivotTable/Slicer injection, full recalculation, error check (`0 errors`), and PNG export.
+- [04_formula_audit.log](reports/verification/04_formula_audit.log) — Automated `openpyxl` audit of all **264 live formulas** (`0` formula errors, `0` hardcoded division numerators, `7 / 7` cached KPI parity vs. PostgreSQL).
+
+---
+
+## Workbook Structure (7-Sheet Base Builder vs. Final 8-Sheet Workbook)
+1. **`python/build_excel_dashboard.py`** generates the **7-sheet formula-driven base workbook**: `Dashboard`, `Activity_Trends`, `Features_Funnel`, `Retention_Cohorts`, `Segments`, `User_Data` (`tblUsers`, 6,142 rows), and `KPI_Glossary`. Every percentage, growth rate, and KPI card uses pure cell-reference formulas (no hardcoded numerators).
+2. **`python/finalize_excel_dashboard.ps1`** opens that workbook in Microsoft Excel (Windows COM) to add the **8th sheet (`Interactive_Pivot`)** containing **2 native PivotTables + 2 Slicers** backed by `tblUsers`, polishes chart layouts, recalculates all formulas, verifies 0 errors, and exports `reports/dashboard.png`.
+
+---
+
 ## How to Reproduce Locally
 
-1. **Install dependencies:** Python 3.12 (`pandas`, `numpy`, `openpyxl`, `psycopg2-binary`, `sqlalchemy`, `python-dotenv`, `pypdfium2`, `pillow`), PostgreSQL 17, and Microsoft Excel (Windows, for PivotTable/Slicer finalization).
+1. **Install dependencies:** Python 3.12 (`pandas`, `numpy`, `openpyxl`, `psycopg2-binary`, `sqlalchemy`, `python-dotenv`, `pypdfium2`, `pillow`), PostgreSQL 17, and Microsoft Excel (Windows, required for PivotTable/Slicer finalization).
 2. **Create `.env`** in the repo root (gitignored):
    ```env
    PGHOST=localhost
@@ -77,13 +98,14 @@ saas-product-analytics/
    PGUSER=postgres
    PGPASSWORD=your_password_here
    ```
-3. **Clean data & inspect notebook:** Run `python/data_cleaning.ipynb`.
+3. **Clean data (optional if using committed `data/processed/`):** Run `python/data_cleaning.ipynb`.
 4. **Create DB & bulk-load into PostgreSQL 17:**
    ```powershell
    python python/load_to_postgres.py
    ```
 5. **Run SQL analysis & quality audit:**
    ```powershell
+   python python/run_sql_file.py sql/02_data_exploration.sql
    python python/run_sql_file.py sql/03_data_quality.sql
    python python/run_sql_file.py sql/04_user_activity.sql
    python python/run_sql_file.py sql/05_feature_usage.sql
@@ -91,11 +113,12 @@ saas-product-analytics/
    python python/run_sql_file.py sql/07_retention_analysis.sql
    python python/run_sql_file.py sql/08_user_segmentation.sql
    ```
-6. **Rebuild & verify the Excel dashboard:**
+6. **Export SQL tables, build 7-sheet base workbook, finalize 8-sheet workbook & audit formulas:**
    ```powershell
    python python/export_for_excel.py
    python python/build_excel_dashboard.py
    powershell -ExecutionPolicy Bypass -File python/finalize_excel_dashboard.ps1
+   python python/audit_excel_formulas.py
    ```
 
 ---
