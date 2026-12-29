@@ -1,0 +1,4 @@
+step_order,step_name,unique_users,total_events
+1,search_autocomplete,4033,17820
+2,search_run,2178,13019
+3,search_click,1170,9766

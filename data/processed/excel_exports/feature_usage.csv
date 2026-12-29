@@ -1,0 +1,9 @@
+feature_group,adopting_users,total_engaged_users,total_events,median_events_per_adopter
+login,6142,6142,38609,4.0
+home_page,5966,6142,94065,7.0
+like_message,5570,6142,59248,5.0
+view_inbox,5499,6142,55936,5.0
+send_message,4917,6142,33105,3.0
+search_autocomplete,4033,6142,17820,3.0
+search_run,2178,6142,13019,5.0
+search_click,1170,6142,9766,6.0

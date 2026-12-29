@@ -1,0 +1,5 @@
+activity_status,user_count
+1. Active (0-7d),614
+2. Cooling (8-14d),332
+3. At Risk (15-30d),818
+4. Inactive (31+ days),3347
