@@ -1,96 +1,89 @@
 # SaaS Product Usage & Retention Analytics
 
-End-to-end product analytics portfolio project investigating **user sign-ups, activation, onboarding drop-off, feature engagement, cohort retention, segmentation, and inactivity** on the **Yammer** event-level SaaS dataset using **PostgreSQL 17**, **Python (pandas)**, and **Microsoft Excel**.
+Product analytics project analyzing user signups, activation, onboarding drop-off, feature usage, cohort retention, and inactivity on the Yammer event dataset. Built with PostgreSQL 17, Python (pandas), and Excel.
 
-![Executive Dashboard](reports/dashboard.png)
+I already did an e-commerce conversion project before this, so I wanted this one to focus on ongoing product usage and retention instead of purchases.
 
----
+![Dashboard preview](reports/dashboard.png)
 
-## Key Headline Findings
-1. **August Engagement Pullback Isolated to Mobile & Tablet:** Total MAU peaked at **3,058** in July 2014 and dropped **`-8.6%`** to **2,795** in August (`Avg DAU -14.8%`). **Desktop held steady (`-1.4%`)**, whereas **Mobile (`-24.8%`)** and **Tablet (`-28.0%`)** plunged sharply.
-2. **Email Click-to-Open Rate Collapsed `-15.2 pp` in August:** Open rate stayed steady (`33.3% → 34.1%`), yet **Click-to-Open Rate fell from `48.5%` to `33.3%`** (`-26.8%` clicks)—a timing correlation warranting an immediate mobile deep-link/email CTA engineering audit.
-3. **Onboarding Leaks 79.9% of Dropouts at `enter_email`:** Overall signup completion is **`50.4%`** (`3,680 / 7,298`). Step 1→2 (`create_user → enter_email`) loses **`2,891` users (`39.6%`)** uniformly across Desktop, Mobile, and Tablet.
-4. **Search Shows Funnel & Ranking Friction:** Core social features achieve **`80%–97%`** adoption, but only **`19.0%`** of engaged users click a search result (`29.0%` of autocomplete users). Result #1 receives fewer clicks (`14.5%`) than Result #2 (`15.3%`), with **`45.7%`** landing on Ranks #5–#10.
-5. **Large Retention Gap by `user_type` & Device:** **`user_type = 1`** retains **`30.1%`** at Week 4 (`117.5` avg events/user) vs. **`13.7%`** for `user_type = 3` (`19.1` avg events/user). Desktop (`20.3%` W4) outperforms Mobile (`15.6%`) and Tablet (`14.9%`).
-6. **Inactivity ≠ Churn:** As of Aug 31, 2014, **`65.5%`** (`3,347 / 5,111`) of users activated `≤ Jul 31` had been inactive for `31+ days`. Without a subscription/cancellation table, this is strictly reported as **inactivity**, never churn.
+## Main findings
 
-Read the full analysis and prioritized P0–P4 roadmap in [reports/business_insights.md](reports/business_insights.md).
+- Signups grew roughly 6x between Jan 2013 (332/month) and Aug 2014 (1,990/month), but active usage dipped in August 2014. MAU hit 3,058 in July and dropped to 2,795 in August (-8.6%), while average DAU went from 320.2 to 272.8 (-14.8%).
+- The August dip was mostly on mobile and tablet. Desktop MAU stayed almost flat (2,299 to 2,266, -1.4%), while mobile dropped from 1,784 to 1,341 (-24.8%) and tablet from 787 to 567 (-28.0%).
+- Email open rates barely moved in August (33.3% in July vs 34.1% in August), but click-to-open rate dropped from 48.5% to 33.3%. That lines up in time with the mobile/tablet drop, though event logs alone cannot prove what caused it.
+- Out of 7,298 users who started signup in May-Aug 2014, 3,680 completed it (50.4%). Nearly 80% of dropouts (2,891 users) left between `create_user` and `enter_email`, and completion was almost the same across desktop (50.5%), mobile (50.2%), and tablet (50.5%).
+- Core features have high usage (like_message 90.7%, view_inbox 89.5%, send_message 80.1%). Search is much weaker: 65.7% tried autocomplete, 35.5% ran a search, and only 19.0% clicked a result. Result #2 (15.3%) actually got more clicks than result #1 (14.5%), and 45.7% of clicks were on positions 5-10.
+- `user_type = 1` retained at 30.1% in Week 4 (117.5 avg events/user) compared to 15.2% for type 2 and 13.7% for type 3. These codes are not labelled in the dataset, so I kept them as raw numbers instead of guessing what they mean.
+- As of Aug 31, 2014, 65.5% of users activated by Jul 31 (3,347 / 5,111) had no events for 31+ days. There is no billing or cancellation table in this dataset, so I labelled this as inactivity, not churn.
 
----
+Full write-up and recommendations: [reports/business_insights.md](reports/business_insights.md)
 
-## Verified KPI Summary (PostgreSQL 17 ⇄ Excel Exact Match)
+## Key numbers (PostgreSQL vs Excel)
 
-| KPI | PostgreSQL 17 | Excel Formula | Period / Definition |
-| :--- | ---: | ---: | :--- |
-| Total Registered Users | `19,066` | `19,066` | Jan 2013 – Aug 2014 (`49.2%` active) |
-| Engaged Users | `6,142` | `6,142` | May – Aug 2014 (`event_type = 'engagement'` only) |
-| Peak MAU (July 2014) | `3,058` | `3,058` | Distinct engaged users in July 2014 |
-| Stickiness (`Avg DAU / MAU`) | `9.76%` | `9.76%` | August 2014 (down from `11.01%` in May) |
-| Onboarding Completion | `50.42%` | `50.42%` | `3,680 / 7,298` (`create_user → complete_signup`) |
-| Search Click Adoption | `19.05%` | `19.05%` | `1,170 / 6,142` engaged users |
-| 31+ Day Inactivity Rate | `65.49%` | `65.49%` | `3,347 / 5,111` activated `≤ Jul 31, 2014` |
+| Metric | PostgreSQL 17 | Excel | Notes |
+| --- | ---: | ---: | --- |
+| Total registered users | 19,066 | 19,066 | Jan 2013 - Aug 2014 (49.2% active) |
+| Engaged users | 6,142 | 6,142 | May - Aug 2014, engagement events only |
+| Peak MAU | 3,058 | 3,058 | July 2014 |
+| Stickiness (Aug avg DAU / MAU) | 9.76% | 9.76% | Down from 11.01% in May |
+| Onboarding completion | 50.42% | 50.42% | 3,680 / 7,298 users |
+| Search click adoption | 19.05% | 19.05% | 1,170 / 6,142 engaged users |
+| 31+ day inactivity | 65.49% | 65.49% | 3,347 / 5,111 activated on or before Jul 31 |
 
----
-
-## Repository Structure
+## Folder structure
 
 ```text
 saas-product-analytics/
 ├── data/
-│   ├── raw/                  # Immutable Yammer CSVs + DATA_DICTIONARY.md
-│   └── processed/            # Cleaned CSVs, CLEANING_LOG.md, and excel_exports/
+│   ├── raw/                     # original CSVs + data dictionary
+│   └── processed/               # cleaned CSVs, cleaning log, excel exports
 ├── sql/
-│   ├── 01_database_setup.sql # Normalized PostgreSQL schema, constraints & indexes
+│   ├── 01_database_setup.sql    # schema, check constraints, indexes
 │   ├── 02_data_exploration.sql
-│   ├── 03_data_quality.sql   # 11 automated PASS/FAIL checks
-│   ├── 04_user_activity.sql  # Sign-ups, DAU/WAU/MAU, stickiness
-│   ├── 05_feature_usage.sql  # Adoption, search funnel, email KPIs
+│   ├── 03_data_quality.sql      # 11 pass/fail integrity checks
+│   ├── 04_user_activity.sql     # signups, DAU/WAU/MAU, stickiness
+│   ├── 05_feature_usage.sql     # feature adoption, search funnel, email rates
 │   ├── 06_onboarding_funnel.sql
-│   ├── 07_retention_analysis.sql  # Right-censored weekly/monthly cohorts & inactivity
-│   └── 08_user_segmentation.sql   # Device, user_type, company size, geo & language
+│   ├── 07_retention_analysis.sql
+│   └── 08_user_segmentation.sql
 ├── python/
-│   ├── data_cleaning.ipynb        # Executed Phase A notebook with validation assertions
-│   ├── load_to_postgres.py        # Bulk COPY loader into PostgreSQL 17
-│   ├── run_sql_file.py            # Multi-statement SQL runner
-│   ├── export_for_excel.py        # Exports verified SQL KPI tables (20 CSVs)
-│   ├── build_excel_dashboard.py   # Builds 7-sheet formula-driven base workbook
-│   ├── finalize_excel_dashboard.ps1 # Adds 8th sheet (Interactive_Pivot), audits formulas, exports PNG
-│   └── audit_excel_formulas.py    # Audits all 264 formulas, errors, hardcoded literals & KPI parity
+│   ├── data_cleaning.ipynb
+│   ├── load_to_postgres.py      # loads cleaned CSVs via COPY
+│   ├── run_sql_file.py          # helper to run multi-query .sql files
+│   ├── export_for_excel.py      # exports 20 summary CSVs from postgres
+│   ├── build_excel_dashboard.py # builds 7-sheet base workbook
+│   ├── finalize_excel_dashboard.ps1 # adds Interactive_Pivot (8th sheet) & exports PNG
+│   └── audit_excel_formulas.py  # checks formulas, errors, and KPI parity
 ├── excel/
-│   └── saas_product_dashboard.xlsx  # Final 8-sheet workbook (PivotTables, slicers, live formulas)
+│   └── saas_product_dashboard.xlsx
 ├── reports/
 │   ├── dashboard.png
 │   ├── business_insights.md
-│   └── verification/              # Committed PostgreSQL 17 & Excel execution/audit logs
-│       ├── 01_postgres_status.log
-│       ├── 02_data_quality_check.log
-│       ├── 03_excel_validation.log
-│       └── 04_formula_audit.log
+│   └── verification/            # saved logs from postgres + excel checks
 ├── .gitignore
 └── README.md
 ```
 
----
+## Saved verification logs
 
-## Verification Evidence (Included in Repository)
-To let reviewers independently verify every PostgreSQL 17 and Excel claim without needing a local database connection, raw execution logs are committed under `reports/verification/`:
-- [01_postgres_status.log](reports/verification/01_postgres_status.log) — Live `PostgreSQL 17.12` connection, `saas_analytics` database, and loaded row counts (`users`: `19,066`, `events`: `340,825`, `emails`: `90,389`).
-- [02_data_quality_check.log](reports/verification/02_data_quality_check.log) — Live execution of `sql/03_data_quality.sql` (**11 / 11 `PASS`**).
-- [03_excel_validation.log](reports/verification/03_excel_validation.log) — Base build, Excel COM PivotTable/Slicer injection, full recalculation, error check (`0 errors`), and PNG export.
-- [04_formula_audit.log](reports/verification/04_formula_audit.log) — Automated `openpyxl` audit of all **264 live formulas** (`0` formula errors, `0` hardcoded division numerators, `7 / 7` cached KPI parity vs. PostgreSQL).
+To make the Postgres and Excel checks easy to inspect without setting up the DB first, I saved the raw outputs in `reports/verification/`:
 
----
+- [01_postgres_status.log](reports/verification/01_postgres_status.log) (PostgreSQL 17.12 version + table row counts)
+- [02_data_quality_check.log](reports/verification/02_data_quality_check.log) (`03_data_quality.sql` output, 11/11 PASS)
+- [03_excel_validation.log](reports/verification/03_excel_validation.log) (workbook build, Excel recalculation, PNG export)
+- [04_formula_audit.log](reports/verification/04_formula_audit.log) (audit of all 264 formulas: 0 errors, 0 hardcoded division numerators, 7/7 KPI match)
 
-## Workbook Structure (7-Sheet Base Builder vs. Final 8-Sheet Workbook)
-1. **`python/build_excel_dashboard.py`** generates the **7-sheet formula-driven base workbook**: `Dashboard`, `Activity_Trends`, `Features_Funnel`, `Retention_Cohorts`, `Segments`, `User_Data` (`tblUsers`, 6,142 rows), and `KPI_Glossary`. Every percentage, growth rate, and KPI card uses pure cell-reference formulas (no hardcoded numerators).
-2. **`python/finalize_excel_dashboard.ps1`** opens that workbook in Microsoft Excel (Windows COM) to add the **8th sheet (`Interactive_Pivot`)** containing **2 native PivotTables + 2 Slicers** backed by `tblUsers`, polishes chart layouts, recalculates all formulas, verifies 0 errors, and exports `reports/dashboard.png`.
+## Note on the Excel workbook
 
----
+`python/build_excel_dashboard.py` creates a 7-sheet base workbook (`Dashboard`, `Activity_Trends`, `Features_Funnel`, `Retention_Cohorts`, `Segments`, `User_Data`, `KPI_Glossary`). Every rate and KPI card references source cells rather than hardcoded numbers.
 
-## How to Reproduce Locally
+`python/finalize_excel_dashboard.ps1` then opens it in Microsoft Excel (Windows COM) to add an 8th sheet (`Interactive_Pivot`) with two PivotTables and two slicers tied to `tblUsers`, recalculates all formulas, checks for errors, and exports `reports/dashboard.png`.
 
-1. **Install dependencies:** Python 3.12 (`pandas`, `numpy`, `openpyxl`, `psycopg2-binary`, `sqlalchemy`, `python-dotenv`, `pypdfium2`, `pillow`), PostgreSQL 17, and Microsoft Excel (Windows, required for PivotTable/Slicer finalization).
-2. **Create `.env`** in the repo root (gitignored):
+## Running it locally
+
+Requirements: Python 3.12 (`pandas`, `numpy`, `openpyxl`, `psycopg2-binary`, `sqlalchemy`, `python-dotenv`, `pypdfium2`, `pillow`), PostgreSQL 17, and Excel on Windows if you want to re-run the PivotTable/slicer script.
+
+1. Add a `.env` file in the repo root (already gitignored):
    ```env
    PGHOST=localhost
    PGPORT=5432
@@ -98,12 +91,12 @@ To let reviewers independently verify every PostgreSQL 17 and Excel claim withou
    PGUSER=postgres
    PGPASSWORD=your_password_here
    ```
-3. **Clean data (optional if using committed `data/processed/`):** Run `python/data_cleaning.ipynb`.
-4. **Create DB & bulk-load into PostgreSQL 17:**
+2. Optional: re-run `python/data_cleaning.ipynb` (cleaned CSVs are already in `data/processed/`).
+3. Load data into PostgreSQL:
    ```powershell
    python python/load_to_postgres.py
    ```
-5. **Run SQL analysis & quality audit:**
+4. Run the SQL scripts:
    ```powershell
    python python/run_sql_file.py sql/02_data_exploration.sql
    python python/run_sql_file.py sql/03_data_quality.sql
@@ -113,7 +106,7 @@ To let reviewers independently verify every PostgreSQL 17 and Excel claim withou
    python python/run_sql_file.py sql/07_retention_analysis.sql
    python python/run_sql_file.py sql/08_user_segmentation.sql
    ```
-6. **Export SQL tables, build 7-sheet base workbook, finalize 8-sheet workbook & audit formulas:**
+5. Rebuild and verify the Excel dashboard:
    ```powershell
    python python/export_for_excel.py
    python python/build_excel_dashboard.py
@@ -121,8 +114,12 @@ To let reviewers independently verify every PostgreSQL 17 and Excel claim withou
    python python/audit_excel_formulas.py
    ```
 
----
+## Dataset source & limitations
 
-## Data Source & Limitations
-- **Source:** Mode Analytics / ThoughtSpot public *Yammer Product Analytics* dataset (mirror: `jkurdys/yammer`).
-- **Key caveats:** No billing/cancellation table (`Inactivity ≠ Churn`); events cover **4 months only** (`May–Aug 2014`); `user_type` codes (`1, 2, 3`) lack official labels; no `session_id` or app version; synthetic tutorial characteristics (e.g., activation times tightly clustered at `0.82–2.10 min`). See [data/raw/DATA_DICTIONARY.md](data/raw/DATA_DICTIONARY.md) and [data/processed/CLEANING_LOG.md](data/processed/CLEANING_LOG.md).
+The data comes from Mode Analytics' public Yammer tutorial dataset (downloaded from the GitHub mirror `jkurdys/yammer`). Main limitations:
+
+- No billing, plan, or cancellation table, so inactive users cannot be called churned customers.
+- `users` spans Jan 2013 to Aug 2014, while `events` and `emails` only cover May to Aug 2014.
+- `user_type` values `1`, `2`, `3` have no lookup table in the source files.
+- No `session_id`, app version, or OS version, so I cannot measure session duration or link the August dip to a specific release.
+- It is a synthetic tutorial dataset (for example, every activated user finishes activation between 0.82 and 2.10 minutes, median 1.48 min).
