@@ -453,14 +453,14 @@ def main() -> None:
     # SHEET 5: Segments
     # =======================================================================
     ws_seg = wb.create_sheet("Segments")
-    add_banner(ws_seg, 9, "User Segmentation: Engagement, Week-4 Retention & Inactivity",
+    add_banner(ws_seg, 10, "User Segmentation: Engagement, Week-4 Retention & Inactivity",
                "W4 retention & 31+d inactivity measured on May–Jul 2014 activated cohorts (>=30d observation window).")
 
     def write_segment_block(start_row: int, title: str, df: pd.DataFrame, has_features: bool = True) -> int:
         headers = ["Segment", "Engaged Users", "Total Events", "Avg Events / User"]
         if has_features:
             headers.append("Avg Features")
-        headers += ["May–Jul Cohort", "W4 Retained", "W4 Retention %", "31+d Inactive %"]
+        headers += ["May–Jul Cohort", "W4 Retained", "W4 Retention %", "31+d Inactive", "31+d Inactive %"]
         style_section_header(ws_seg, start_row, 1, len(headers), title)
         write_table_header(ws_seg, start_row + 1, 1, headers)
         for i, row in df.iterrows():
@@ -479,7 +479,10 @@ def main() -> None:
             c_ltr = get_column_letter(coh_col)
             r_ltr = get_column_letter(ret_col)
             ws_seg.cell(r, col, f"=IFERROR({r_ltr}{r}/{c_ltr}{r},0)").number_format = "0.0%"; col += 1
-            ws_seg.cell(r, col, f"=IFERROR({int(row['inactive_31d_users'])}/{c_ltr}{r},0)").number_format = "0.0%"
+            inact_col = col
+            ws_seg.cell(r, col, int(row["inactive_31d_users"])).number_format = "#,##0"; col += 1
+            i_ltr = get_column_letter(inact_col)
+            ws_seg.cell(r, col, f"=IFERROR({i_ltr}{r}/{c_ltr}{r},0)").number_format = "0.0%"
             style_data_row(ws_seg, r, 1, len(headers), zebra=(i % 2 == 1))
         return start_row + 2 + len(df) + 1
 
@@ -488,7 +491,7 @@ def main() -> None:
     nr = write_segment_block(nr, "3. By Company Size Bucket", seg_cs, has_features=True)
     write_segment_block(nr, "4. By Top 10 Countries (Primary Location)", seg_loc, has_features=False)
 
-    auto_col_widths(ws_seg, {1: 20, 2: 14, 3: 14, 4: 17, 5: 14, 6: 15, 7: 13, 8: 15, 9: 15})
+    auto_col_widths(ws_seg, {1: 20, 2: 14, 3: 14, 4: 17, 5: 14, 6: 15, 7: 13, 8: 15, 9: 14, 10: 15})
     ws_seg.freeze_panes = "A4"
 
     # =======================================================================
@@ -523,7 +526,7 @@ def main() -> None:
     glossary_rows = [
         ("Total Registered Users", "=Activity_Trends!B47", "Distinct user_id in users", "N/A (count)", "2013-01 to 2014-08", "All accounts (active + pending)"),
         ("Lifetime Activated Users", "=Activity_Trends!C47", "Users with state = 'active'", "N/A (count)", "2013-01 to 2014-08", "All activated accounts"),
-        ("Engaged Users (May–Aug)", int(kpi["engaged_users_may_aug"]), "Distinct user_id with >=1 engagement event", "N/A (count)", "2014-05 to 2014-08", "Excludes signup_flow events"),
+        ("Engaged Users (May–Aug)", "=COUNTA(User_Data!A2:A6143)", "Distinct user_id with >=1 engagement event", "N/A (count)", "2014-05 to 2014-08", "Excludes signup_flow events"),
         ("Peak MAU (July 2014)", "=Activity_Trends!D8", "Distinct user_id with >=1 engagement event", "N/A (count)", "July 2014", "Dropped to 2,795 (-8.6%) in August"),
         ("August Stickiness (DAU/MAU)", "=Activity_Trends!E9", "Avg Daily Active Users in Aug", "August MAU (2,795)", "August 2014", "Down from 11.0% in May 2014"),
         ("Onboarding Completion %", "=Features_Funnel!F20", "Users reaching complete_signup (3,680)", "Users reaching create_user (7,298)", "2014-05 to 2014-08", "79.9% of drop-offs happen at enter_email"),
